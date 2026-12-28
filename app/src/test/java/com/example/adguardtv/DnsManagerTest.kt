@@ -178,4 +178,15 @@ class DnsManagerTest {
             DnsManager.getServersForCurrentSelection(mockContext)
         )
     }
+
+    @Test
+    fun testThemeModeDefaultsToSystem() {
+        `when`(mockPrefs.getString(DnsManager.KEY_THEME_MODE, DnsManager.THEME_SYSTEM))
+            .thenReturn(DnsManager.THEME_SYSTEM)
+        assertEquals(DnsManager.THEME_SYSTEM, DnsManager.getThemeMode(mockContext))
+
+        `when`(mockPrefs.getString(DnsManager.KEY_THEME_MODE, DnsManager.THEME_SYSTEM))
+            .thenReturn("INVALID")
+        assertEquals(DnsManager.THEME_SYSTEM, DnsManager.getThemeMode(mockContext))
+    }
 }

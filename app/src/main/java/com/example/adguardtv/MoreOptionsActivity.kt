@@ -12,6 +12,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
+import androidx.core.content.ContextCompat
 
 class MoreOptionsActivity : AppCompatActivity() {
 
@@ -32,8 +33,10 @@ class MoreOptionsActivity : AppCompatActivity() {
 
     private lateinit var autoReconnectCard: LinearLayout
     private lateinit var autoReconnectSwitch: SwitchCompat
-    private lateinit var darkModeCard: LinearLayout
-    private lateinit var darkModeSwitch: SwitchCompat
+
+    private lateinit var btnThemeSystem: Button
+    private lateinit var btnThemeLight: Button
+    private lateinit var btnThemeDark: Button
 
     private val presetCards = mutableMapOf<String, View>()
 
@@ -41,6 +44,12 @@ class MoreOptionsActivity : AppCompatActivity() {
         DnsManager.applyTheme(this)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_more_options)
+
+        DnsManager.applySystemBarInsets(
+            findViewById(R.id.rootScrollView),
+            findViewById(R.id.rootContent)
+        )
+        DnsManager.updateSystemBarAppearance(window, this)
 
         bindViews()
         populateDnsProviders()
@@ -66,8 +75,10 @@ class MoreOptionsActivity : AppCompatActivity() {
 
         autoReconnectCard = findViewById(R.id.autoReconnectCard)
         autoReconnectSwitch = findViewById(R.id.autoReconnectSwitch)
-        darkModeCard = findViewById(R.id.darkModeCard)
-        darkModeSwitch = findViewById(R.id.darkModeSwitch)
+
+        btnThemeSystem = findViewById(R.id.btnThemeSystem)
+        btnThemeLight = findViewById(R.id.btnThemeLight)
+        btnThemeDark = findViewById(R.id.btnThemeDark)
     }
 
     private fun applyFocusAnimation(view: View) {
@@ -119,7 +130,9 @@ class MoreOptionsActivity : AppCompatActivity() {
         applyFocusAnimation(primeShieldCard)
         applyFocusAnimation(btnResetStats)
         applyFocusAnimation(autoReconnectCard)
-        applyFocusAnimation(darkModeCard)
+        applyFocusAnimation(btnThemeSystem)
+        applyFocusAnimation(btnThemeLight)
+        applyFocusAnimation(btnThemeDark)
 
         btnBackHome.setOnClickListener { finish() }
 
@@ -139,8 +152,7 @@ class MoreOptionsActivity : AppCompatActivity() {
         }
 
         ottFilterCard.setOnClickListener {
-            val next = !ottFilterSwitch.isChecked
-            ottFilterSwitch.isChecked = next
+            ottFilterSwitch.isChecked = !ottFilterSwitch.isChecked
         }
         ottFilterSwitch.setOnCheckedChangeListener { _, isChecked ->
             DnsManager.setOttAdBlockEnabled(this, isChecked)
@@ -148,8 +160,7 @@ class MoreOptionsActivity : AppCompatActivity() {
         }
 
         primeShieldCard.setOnClickListener {
-            val next = !primeShieldSwitch.isChecked
-            primeShieldSwitch.isChecked = next
+            primeShieldSwitch.isChecked = !primeShieldSwitch.isChecked
         }
         primeShieldSwitch.setOnCheckedChangeListener { _, isChecked ->
             DnsManager.setPrimeVideoShieldEnabled(this, isChecked)
@@ -163,23 +174,15 @@ class MoreOptionsActivity : AppCompatActivity() {
         }
 
         autoReconnectCard.setOnClickListener {
-            val next = !autoReconnectSwitch.isChecked
-            autoReconnectSwitch.isChecked = next
+            autoReconnectSwitch.isChecked = !autoReconnectSwitch.isChecked
         }
         autoReconnectSwitch.setOnCheckedChangeListener { _, isChecked ->
             DnsManager.setAutoReconnect(this, isChecked)
         }
 
-        darkModeCard.setOnClickListener {
-            val next = !darkModeSwitch.isChecked
-            darkModeSwitch.isChecked = next
-        }
-        darkModeSwitch.setOnCheckedChangeListener { _, isChecked ->
-            val mode = if (isChecked) DnsManager.THEME_DARK else DnsManager.THEME_LIGHT
-            if (DnsManager.getThemeMode(this) != mode) {
-                DnsManager.setThemeMode(this, mode)
-            }
-        }
+        btnThemeSystem.setOnClickListener { selectThemeMode(DnsManager.THEME_SYSTEM) }
+        btnThemeLight.setOnClickListener { selectThemeMode(DnsManager.THEME_LIGHT) }
+        btnThemeDark.setOnClickListener { selectThemeMode(DnsManager.THEME_DARK) }
     }
 
     private fun loadState() {
@@ -190,8 +193,33 @@ class MoreOptionsActivity : AppCompatActivity() {
         ottFilterSwitch.isChecked = DnsManager.isOttAdBlockEnabled(this)
         primeShieldSwitch.isChecked = DnsManager.isPrimeVideoShieldEnabled(this)
         autoReconnectSwitch.isChecked = DnsManager.isAutoReconnectEnabled(this)
-        darkModeSwitch.isChecked = DnsManager.isDarkMode(this)
+        updateThemeButtonsUI()
         updateStatsUI()
+    }
+
+    private fun selectThemeMode(mode: String) {
+        if (DnsManager.getThemeMode(this) != mode) {
+            DnsManager.setThemeMode(this, mode)
+        }
+        updateThemeButtonsUI()
+        DnsManager.updateSystemBarAppearance(window, this)
+    }
+
+    private fun updateThemeButtonsUI() {
+        val current = DnsManager.getThemeMode(this)
+        styleThemeButton(btnThemeSystem, current == DnsManager.THEME_SYSTEM)
+        styleThemeButton(btnThemeLight, current == DnsManager.THEME_LIGHT)
+        styleThemeButton(btnThemeDark, current == DnsManager.THEME_DARK)
+    }
+
+    private fun styleThemeButton(button: Button, selected: Boolean) {
+        if (selected) {
+            button.setBackgroundResource(R.drawable.btn_connect_selector)
+            button.setTextColor(ContextCompat.getColor(this, R.color.white))
+        } else {
+            button.setBackgroundResource(R.drawable.btn_secondary_selector)
+            button.setTextColor(ContextCompat.getColor(this, R.color.btn_secondary_text))
+        }
     }
 
     private fun selectPreset(presetId: String) {
@@ -234,5 +262,6 @@ class MoreOptionsActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         updateStatsUI()
+        DnsManager.updateSystemBarAppearance(window, this)
     }
 }

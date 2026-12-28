@@ -12,6 +12,7 @@
     <string name="btn_more_options">More</string>
     <string name="btn_theme_dark">Dark</string>
     <string name="btn_theme_light">Light</string>
+    <string name="btn_theme_system">System</string>
     <string name="btn_back">← Back</string>
 
     <!-- Home Quick Controls -->
@@ -81,8 +82,8 @@
     <string name="auto_reconnect_title">Auto-Reconnect on TV Wake</string>
     <string name="auto_reconnect_desc">Self-heals protection after standby, sleep, or Wi-Fi drops</string>
 
-    <string name="theme_setting_title">Dark Mode</string>
-    <string name="theme_setting_desc">Switch between crisp Light (white) and midnight Navy Dark</string>
+    <string name="theme_setting_title">Appearance</string>
+    <string name="theme_setting_desc">Follow your device system setting, or force Light / Dark mode</string>
 
     <!-- Notification -->
     <string name="notification_channel_name">Smart DNS TV Service</string>

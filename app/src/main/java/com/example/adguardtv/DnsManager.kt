@@ -2,12 +2,18 @@ package com.example.adguardtv
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.res.Configuration
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.provider.Settings
 import android.text.TextUtils
 import android.view.KeyEvent
+import android.view.View
+import android.view.Window
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 
 object DnsManager {
     private const val PREFS_NAME = "dns_prefs"
@@ -25,6 +31,7 @@ object DnsManager {
     const val KEY_BLOCKED_COUNT = "blocked_count"
     const val KEY_PRIME_BLOCKED_COUNT = "prime_blocked_count"
 
+    const val THEME_SYSTEM = "SYSTEM"
     const val THEME_LIGHT = "LIGHT"
     const val THEME_DARK = "DARK"
 
@@ -265,19 +272,33 @@ object DnsManager {
             .apply()
     }
 
-    // --- Theme (Light default, NordVPN-inspired Dark optional) ---
+    // --- Theme (Follow System by default; Light / Dark override optional) ---
 
     fun getThemeMode(context: Context): String {
-        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getString(KEY_THEME_MODE, THEME_LIGHT) ?: THEME_LIGHT
+        val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_THEME_MODE, THEME_SYSTEM) ?: THEME_SYSTEM
+        return when (raw) {
+            THEME_LIGHT, THEME_DARK, THEME_SYSTEM -> raw
+            else -> THEME_SYSTEM
+        }
     }
 
     fun isDarkMode(context: Context): Boolean {
-        return getThemeMode(context) == THEME_DARK
+        return when (getThemeMode(context)) {
+            THEME_DARK -> true
+            THEME_LIGHT -> false
+            else -> {
+                val mask = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+                mask == Configuration.UI_MODE_NIGHT_YES
+            }
+        }
     }
 
     fun setThemeMode(context: Context, mode: String) {
-        val valid = if (mode == THEME_DARK) THEME_DARK else THEME_LIGHT
+        val valid = when (mode) {
+            THEME_LIGHT, THEME_DARK, THEME_SYSTEM -> mode
+            else -> THEME_SYSTEM
+        }
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putString(KEY_THEME_MODE, valid)
@@ -290,12 +311,47 @@ object DnsManager {
     }
 
     fun applyTheme(mode: String) {
-        val target = if (mode == THEME_DARK) {
-            AppCompatDelegate.MODE_NIGHT_YES
-        } else {
-            AppCompatDelegate.MODE_NIGHT_NO
+        val target = when (mode) {
+            THEME_DARK -> AppCompatDelegate.MODE_NIGHT_YES
+            THEME_LIGHT -> AppCompatDelegate.MODE_NIGHT_NO
+            else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
         }
         AppCompatDelegate.setDefaultNightMode(target)
+    }
+
+    /**
+     * Applies status bar, navigation bar, and display cutout insets as padding on [contentView]
+     * while preserving its original XML padding, so UI never overlaps system bars on Android 15/16.
+     */
+    fun applySystemBarInsets(rootView: View, contentView: View) {
+        val baseLeft = contentView.paddingLeft
+        val baseTop = contentView.paddingTop
+        val baseRight = contentView.paddingRight
+        val baseBottom = contentView.paddingBottom
+
+        ViewCompat.setOnApplyWindowInsetsListener(rootView) { _, windowInsets ->
+            val bars = windowInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            contentView.setPadding(
+                baseLeft + bars.left,
+                baseTop + bars.top,
+                baseRight + bars.right,
+                baseBottom + bars.bottom
+            )
+            windowInsets
+        }
+        ViewCompat.requestApplyInsets(rootView)
+    }
+
+    /**
+     * Ensures status bar & navigation bar icons have crisp contrast against Light or Dark backgrounds.
+     */
+    fun updateSystemBarAppearance(window: Window, context: Context) {
+        val isDark = isDarkMode(context)
+        val controller = WindowInsetsControllerCompat(window, window.decorView)
+        controller.isAppearanceLightStatusBars = !isDark
+        controller.isAppearanceLightNavigationBars = !isDark
     }
 
     // --- OTT & Prime Video Ad-Blocking ---

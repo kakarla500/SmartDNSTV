@@ -85,10 +85,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Apply saved Light (default) or Dark theme before inflating views
+        // Apply saved System (default), Light, or Dark theme before inflating views
         DnsManager.applyTheme(this)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+
+        DnsManager.applySystemBarInsets(
+            findViewById(R.id.rootScrollView),
+            findViewById(R.id.rootContent)
+        )
+        DnsManager.updateSystemBarAppearance(window, this)
 
         bindViews()
         setupFocusEffects()
@@ -175,12 +181,14 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnThemeToggle.setOnClickListener {
-            val nextMode = if (DnsManager.isDarkMode(this)) {
-                DnsManager.THEME_LIGHT
-            } else {
-                DnsManager.THEME_DARK
+            val nextMode = when (DnsManager.getThemeMode(this)) {
+                DnsManager.THEME_SYSTEM -> DnsManager.THEME_DARK
+                DnsManager.THEME_DARK -> DnsManager.THEME_LIGHT
+                else -> DnsManager.THEME_SYSTEM
             }
             DnsManager.setThemeMode(this, nextMode)
+            updateThemeButtonLabel()
+            DnsManager.updateSystemBarAppearance(window, this)
         }
 
         btnMoreOptions.setOnClickListener {
@@ -327,10 +335,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateThemeButtonLabel() {
-        btnThemeToggle.text = if (DnsManager.isDarkMode(this)) {
-            getString(R.string.btn_theme_light)
-        } else {
-            getString(R.string.btn_theme_dark)
+        btnThemeToggle.text = when (DnsManager.getThemeMode(this)) {
+            DnsManager.THEME_SYSTEM -> getString(R.string.btn_theme_system)
+            DnsManager.THEME_DARK -> getString(R.string.btn_theme_dark)
+            else -> getString(R.string.btn_theme_light)
         }
     }
 
