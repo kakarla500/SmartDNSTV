@@ -4,25 +4,31 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.net.VpnService
-import androidx.core.content.ContextCompat
 
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
-            val wasConnected = DnsManager.isConnected(context)
-            val autoReconnect = DnsManager.isAutoReconnectEnabled(context)
+        val action = intent.action ?: return
+        val isBootEvent = action == Intent.ACTION_BOOT_COMPLETED ||
+            action == Intent.ACTION_MY_PACKAGE_REPLACED ||
+            action == "android.intent.action.QUICKBOOT_POWERON" ||
+            action == "com.htc.intent.action.QUICKBOOT_POWERON"
 
-            if (wasConnected && autoReconnect) {
-                // If VpnService.prepare returns null, permission is already active
-                if (VpnService.prepare(context) == null) {
-                    val servers = ArrayList(DnsManager.getServersForCurrentSelection(context))
-                    val serviceIntent = Intent(context, AdGuardVpnService::class.java).apply {
-                        putStringArrayListExtra(AdGuardVpnService.EXTRA_DNS_SERVERS, servers)
-                    }
-                    ContextCompat.startForegroundService(context, serviceIntent)
-                }
+        if (!isBootEvent) return
+
+        val startOnBoot = DnsManager.isStartOnBootEnabled(context)
+        val wasConnected = DnsManager.isConnected(context)
+        val autoReconnect = DnsManager.isAutoReconnectEnabled(context)
+
+        val shouldStart = startOnBoot || (wasConnected && autoReconnect)
+        if (!shouldStart) return
+
+        // If VpnService.prepare returns null, VPN permission is already granted
+        if (VpnService.prepare(context) == null) {
+            try {
+                AdGuardVpnService.start(context)
+            } catch (e: Exception) {
+                e.printStackTrace()
             }
         }
     }
 }
-

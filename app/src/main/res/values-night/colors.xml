@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- NordVPN-inspired Rich Midnight Navy Dark Theme (Optional) -->
+    <color name="bg_canvas">#0D1526</color>
+    <color name="bg_dark">#0D1526</color>
+    <color name="card_bg">#152036</color>
+    <color name="card_bg_elevated">#1A2842</color>
+    <color name="card_bg_focused">#1E2E4D</color>
+    <color name="card_bg_selected">#112A2E</color>
+    <color name="card_border">#243554</color>
+    <color name="card_border_focused">#5B7BFF</color>
+    <color name="card_border_selected">#10B981</color>
+
+    <!-- Primary Brand & Status Colors -->
+    <color name="brand_primary">#4F6FFF</color>
+    <color name="brand_primary_dark">#3E5FFF</color>
+    <color name="brand_soft_bg">#1B2A4A</color>
+
+    <color name="status_connected">#34D399</color>
+    <color name="status_connected_ring">#10B981</color>
+    <color name="status_connected_glow">#3310B981</color>
+    <color name="status_connected_bg">#102B26</color>
+
+    <color name="status_disconnected">#94A3B8</color>
+    <color name="status_disconnected_ring">#475569</color>
+    <color name="status_disconnected_glow">#2264748B</color>
+    <color name="status_disconnected_bg">#1B2942</color>
+
+    <!-- Pill & Badge Surfaces -->
+    <color name="badge_bg">#152036</color>
+    <color name="badge_border">#243554</color>
+    <color name="shield_outer_idle">#1E2E4D</color>
+    <color name="shield_inner_idle">#152036</color>
+    <color name="shield_outer_active">#143B32</color>
+    <color name="shield_inner_active">#10B981</color>
+
+    <!-- DNS Provider Accents -->
+    <color name="preset_adguard">#34D399</color>
+    <color name="preset_controld">#818CF8</color>
+    <color name="preset_family">#2DD4BF</color>
+    <color name="preset_cloudflare">#FB923C</color>
+    <color name="preset_quad9">#60A5FA</color>
+    <color name="preset_google">#60A5FA</color>
+    <color name="preset_custom">#C084FC</color>
+
+    <!-- Typography -->
+    <color name="text_primary">#F8FAFC</color>
+    <color name="text_secondary">#A3B3CC</color>
+    <color name="text_muted">#7A8CA8</color>
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
+
+    <!-- Buttons -->
+    <color name="btn_connect_bg">#4F6FFF</color>
+    <color name="btn_connect_bg_focused">#3B5BF5</color>
+    <color name="btn_disconnect_bg">#EF4444</color>
+    <color name="btn_disconnect_bg_focused">#DC2626</color>
+    <color name="btn_secondary_bg">#1A2842</color>
+    <color name="btn_secondary_bg_focused">#243759</color>
+    <color name="btn_secondary_text">#F8FAFC</color>
+    <color name="btn_danger_soft_bg">#331A1D</color>
+    <color name="btn_danger_soft_text">#F87171</color>
+
+    <!-- Divider -->
+    <color name="divider">#243554</color>
+
+    <!-- Warning / Info Banner -->
+    <color name="info_banner_bg">#162442</color>
+    <color name="info_banner_border">#2B4373</color>
+    <color name="info_banner_text">#93C5FD</color>
+    <color name="warning_banner_bg">#2E2312</color>
+    <color name="warning_banner_border">#6B4E1A</color>
+    <color name="warning_banner_text">#FCD34D</color>
+
+    <!-- Legacy aliases -->
+    <color name="purple_200">#FFBB86FC</color>
+    <color name="purple_500">#4F6FFF</color>
+    <color name="purple_700">#3E5FFF</color>
+    <color name="teal_200">#60A5FA</color>
+    <color name="teal_700">#10B981</color>
+</resources>

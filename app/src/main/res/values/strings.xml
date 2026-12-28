@@ -1,45 +1,98 @@
 <resources>
     <string name="app_name">Smart DNS TV</string>
-    <string name="app_tagline">Fast, Secure &amp; Private TV DNS</string>
-    <string name="status_protected">PROTECTION ACTIVE</string>
-    <string name="status_unprotected">DISCONNECTED</string>
-    <string name="status_desc_connected">Secure DNS tunnel active • Network queries filtered</string>
-    <string name="status_desc_disconnected">Select a DNS server and click Connect to protect your TV</string>
-    <string name="btn_connect">⚡ Connect DNS</string>
+    <string name="app_tagline">Private DNS &amp; OTT Ad Shield</string>
+    <string name="status_protected">Protected</string>
+    <string name="status_unprotected">Not Protected</string>
+    <string name="status_desc_connected">Your TV DNS is encrypted and filtering OTT ads</string>
+    <string name="status_desc_disconnected">Press Quick Connect to shield your TV with AdGuard DNS</string>
+    <string name="btn_connect">Quick Connect</string>
     <string name="btn_disconnect">Disconnect</string>
-    
+
+    <!-- Header Controls -->
+    <string name="btn_more_options">More</string>
+    <string name="btn_theme_dark">Dark</string>
+    <string name="btn_theme_light">Light</string>
+    <string name="btn_back">← Back</string>
+
+    <!-- Home Quick Controls -->
+    <string name="start_on_boot_title">Start on TV Startup</string>
+    <string name="start_on_boot_desc">Automatically turn on protection whenever your TV boots up</string>
+
+    <string name="remote_key_title">Remote Button Shortcut</string>
+    <string name="remote_key_desc">Press one button on your TV remote to toggle VPN ON or OFF</string>
+    <string name="remote_key_remap">Remap Key</string>
+    <string name="remote_key_clear">Clear</string>
+    <string name="remote_key_enable_service">Enable Global Shortcut</string>
+    <string name="remote_key_service_on">Global shortcut active (works in all apps)</string>
+    <string name="remote_key_service_off">Enable Accessibility Service to use outside this app</string>
+    <string name="remote_key_presets">Quick Pick</string>
+
+    <!-- More Options -->
+    <string name="more_title">More Options</string>
+    <string name="more_subtitle">Switch DNS resolver, ad-blocking &amp; TV preferences</string>
+    <string name="select_dns_header">DNS PROVIDERS</string>
+    <string name="ott_shield_header">OTT &amp; PRIME VIDEO AD SHIELD</string>
+    <string name="behavior_header">STARTUP &amp; APPEARANCE</string>
+
+    <string name="ott_filter_title">Local OTT Ad-Block Engine</string>
+    <string name="ott_filter_desc">Filters ads &amp; trackers across Hotstar, JioCinema, SonyLIV, Zee5, MX Player &amp; Smart TV apps</string>
+
+    <string name="prime_shield_title">Prime Video Ad &amp; Beacon Shield</string>
+    <string name="prime_shield_desc">Blocks Amazon ad-serving &amp; beacon hosts without breaking 4K playback. (Server-stitched SSAI video ads cannot be stripped by DNS alone.)</string>
+
+    <string name="stats_reset">Reset Stats</string>
+
     <!-- DNS Presets -->
-    <string name="select_dns_header">SELECT DNS PROVIDER</string>
     <string name="preset_adguard_title">AdGuard DNS</string>
-    <string name="preset_adguard_desc">Ad &amp; Tracker Blocking</string>
+    <string name="preset_adguard_desc">Default • Ad &amp; Tracker Blocking</string>
     <string name="preset_adguard_servers">94.140.14.14 • 94.140.15.15</string>
-    
+
+    <string name="preset_controld_title">Control D Ads</string>
+    <string name="preset_controld_desc">Focused ad &amp; tracker filter for streaming</string>
+    <string name="preset_controld_servers">76.76.2.2 • 76.76.10.2</string>
+
+    <string name="preset_family_title">AdGuard Family</string>
+    <string name="preset_family_desc">Ad blocking + Safe Search</string>
+    <string name="preset_family_servers">94.140.14.15 • 94.140.15.16</string>
+
     <string name="preset_cloudflare_title">Cloudflare</string>
     <string name="preset_cloudflare_desc">Ultra-Fast &amp; Privacy (1.1.1.1)</string>
     <string name="preset_cloudflare_servers">1.1.1.1 • 1.0.0.1</string>
-    
+
+    <string name="preset_quad9_title">Quad9</string>
+    <string name="preset_quad9_desc">Malware &amp; phishing protection</string>
+    <string name="preset_quad9_servers">9.9.9.9 • 149.112.112.112</string>
+
     <string name="preset_google_title">Google Public</string>
     <string name="preset_google_desc">Global &amp; Reliable (8.8.8.8)</string>
     <string name="preset_google_servers">8.8.8.8 • 8.8.4.4</string>
-    
+
     <string name="preset_custom_title">Custom DNS</string>
-    <string name="preset_custom_desc">Enter Custom IP Resolver</string>
-    <string name="custom_dns_hint">Enter IPv4 or IPv6 (e.g. 1.1.1.1)</string>
-    
+    <string name="preset_custom_desc">Use your own Pi-hole, NextDNS, or AdGuard Home IP</string>
+    <string name="custom_dns_hint">Enter IPv4 or IPv6 (e.g. 94.140.14.14)</string>
+    <string name="custom_dns_save">Apply DNS</string>
+
     <!-- Network & Settings -->
     <string name="network_label">NETWORK</string>
-    <string name="network_ethernet">Ethernet (LAN) 🟢</string>
-    <string name="network_wifi">Wi-Fi 📶</string>
-    <string name="network_none">No Network ⚠️</string>
-    
+    <string name="network_ethernet">Ethernet</string>
+    <string name="network_wifi">Wi-Fi</string>
+    <string name="network_none">Offline</string>
+
     <string name="auto_reconnect_title">Auto-Reconnect on TV Wake</string>
-    <string name="auto_reconnect_desc">Keeps protection active across TV sleep, standby, and reboot</string>
-    
+    <string name="auto_reconnect_desc">Self-heals protection after standby, sleep, or Wi-Fi drops</string>
+
+    <string name="theme_setting_title">Dark Mode</string>
+    <string name="theme_setting_desc">Switch between crisp Light (white) and midnight Navy Dark</string>
+
     <!-- Notification -->
     <string name="notification_channel_name">Smart DNS TV Service</string>
-    <string name="notification_channel_desc">Maintains secure DNS connection while TV apps are running</string>
+    <string name="notification_channel_desc">Maintains secure DNS and ad-blocking while TV apps run</string>
     <string name="notification_title">Smart DNS TV Active</string>
     <string name="notification_text">Protecting network queries</string>
+
+    <!-- Accessibility Service -->
+    <string name="accessibility_service_label">Smart DNS TV Remote Shortcut</string>
+    <string name="accessibility_service_desc">Lets you toggle Smart DNS TV VPN ON or OFF from any app using your chosen TV remote button. Reads no screen content.</string>
 
     <string name="app_logo_desc">Smart DNS TV Logo</string>
     <string name="active_server_label">ACTIVE SERVER: </string>

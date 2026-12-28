@@ -3,6 +3,7 @@ package com.example.adguardtv
 import android.animation.ObjectAnimator
 import android.animation.PropertyValuesHolder
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -10,10 +11,12 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.VpnService
 import android.os.Bundle
+import android.provider.Settings
+import android.view.KeyEvent
 import android.view.View
 import android.view.animation.OvershootInterpolator
 import android.widget.Button
-import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -26,32 +29,45 @@ import androidx.core.content.ContextCompat
 class MainActivity : AppCompatActivity() {
 
     private lateinit var networkStatusBadge: TextView
+    private lateinit var btnThemeToggle: Button
+    private lateinit var btnMoreOptions: Button
+
+    private lateinit var shieldRingContainer: FrameLayout
+    private lateinit var statusShieldIcon: ImageView
     private lateinit var statusTitleText: TextView
+    private lateinit var activePresetBadge: TextView
     private lateinit var statusSubtitleText: TextView
     private lateinit var activeServerInfoText: TextView
-    private lateinit var statusShieldIcon: ImageView
+    private lateinit var shieldStatsPill: TextView
     private lateinit var actionConnectButton: Button
 
-    private lateinit var cardAdGuard: LinearLayout
-    private lateinit var cardCloudflare: LinearLayout
-    private lateinit var cardGoogle: LinearLayout
-    private lateinit var cardCustom: LinearLayout
+    private lateinit var startOnBootCard: LinearLayout
+    private lateinit var startOnBootSwitch: SwitchCompat
+    private lateinit var bootStatusText: TextView
 
-    private lateinit var checkAdGuard: ImageView
-    private lateinit var checkCloudflare: ImageView
-    private lateinit var checkGoogle: ImageView
-    private lateinit var checkCustom: ImageView
-
-    private lateinit var customDnsContainer: LinearLayout
-    private lateinit var customDnsInput: EditText
-    private lateinit var autoReconnectCard: LinearLayout
-    private lateinit var autoReconnectSwitch: SwitchCompat
+    private lateinit var mappedKeyBadge: TextView
+    private lateinit var btnRemapKey: Button
+    private lateinit var btnQuickPickKey: Button
+    private lateinit var btnClearKey: Button
+    private lateinit var btnAccessibilitySettings: Button
+    private lateinit var accessibilityStatusText: TextView
 
     private var pulseAnimator: ObjectAnimator? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    private var keyCaptureDialog: AlertDialog? = null
+    private var isCapturingRemoteKey = false
 
     private val prefChangeListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == DnsManager.KEY_CONNECTED || key == DnsManager.KEY_SELECTED_PRESET) {
+        if (key == DnsManager.KEY_CONNECTED ||
+            key == DnsManager.KEY_SELECTED_PRESET ||
+            key == DnsManager.KEY_CUSTOM_DNS ||
+            key == DnsManager.KEY_START_ON_BOOT ||
+            key == DnsManager.KEY_REMAPPED_KEY_CODE ||
+            key == DnsManager.KEY_BLOCKED_COUNT ||
+            key == DnsManager.KEY_PRIME_BLOCKED_COUNT ||
+            key == DnsManager.KEY_OTT_ADBLOCK_ENABLED ||
+            key == DnsManager.KEY_PRIME_VIDEO_SHIELD
+        ) {
             runOnUiThread {
                 updateUIState()
             }
@@ -62,13 +78,15 @@ class MainActivity : AppCompatActivity() {
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
-            startVpnService()
+            AdGuardVpnService.start(this)
         } else {
-            Toast.makeText(this, "VPN permission is required to enforce secure DNS", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "VPN permission is required to protect DNS", Toast.LENGTH_SHORT).show()
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Apply saved Light (default) or Dark theme before inflating views
+        DnsManager.applyTheme(this)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
@@ -78,45 +96,59 @@ class MainActivity : AppCompatActivity() {
         loadPersistedState()
         registerNetworkWatcher()
 
-        // Handle auto-recovery if TV woke from sleep while connection was previously active
         handleWakeAutoRecovery()
+        if (intent?.getBooleanExtra(EXTRA_AUTO_CONNECT, false) == true) {
+            handleConnectAction()
+        }
         updateUIState()
+
+        // Default TV remote focus straight onto Quick Connect button
+        actionConnectButton.post { actionConnectButton.requestFocus() }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_AUTO_CONNECT, false)) {
+            handleConnectAction()
+        }
     }
 
     private fun bindViews() {
         networkStatusBadge = findViewById(R.id.networkStatusBadge)
+        btnThemeToggle = findViewById(R.id.btnThemeToggle)
+        btnMoreOptions = findViewById(R.id.btnMoreOptions)
+
+        shieldRingContainer = findViewById(R.id.shieldRingContainer)
+        statusShieldIcon = findViewById(R.id.statusShieldIcon)
         statusTitleText = findViewById(R.id.statusTitleText)
+        activePresetBadge = findViewById(R.id.activePresetBadge)
         statusSubtitleText = findViewById(R.id.statusSubtitleText)
         activeServerInfoText = findViewById(R.id.activeServerInfoText)
-        statusShieldIcon = findViewById(R.id.statusShieldIcon)
+        shieldStatsPill = findViewById(R.id.shieldStatsPill)
         actionConnectButton = findViewById(R.id.actionConnectButton)
 
-        cardAdGuard = findViewById(R.id.cardAdGuard)
-        cardCloudflare = findViewById(R.id.cardCloudflare)
-        cardGoogle = findViewById(R.id.cardGoogle)
-        cardCustom = findViewById(R.id.cardCustom)
+        startOnBootCard = findViewById(R.id.startOnBootCard)
+        startOnBootSwitch = findViewById(R.id.startOnBootSwitch)
+        bootStatusText = findViewById(R.id.bootStatusText)
 
-        checkAdGuard = findViewById(R.id.checkAdGuard)
-        checkCloudflare = findViewById(R.id.checkCloudflare)
-        checkGoogle = findViewById(R.id.checkGoogle)
-        checkCustom = findViewById(R.id.checkCustom)
-
-        customDnsContainer = findViewById(R.id.customDnsContainer)
-        customDnsInput = findViewById(R.id.customDnsInput)
-        autoReconnectCard = findViewById(R.id.autoReconnectCard)
-        autoReconnectSwitch = findViewById(R.id.autoReconnectSwitch)
+        mappedKeyBadge = findViewById(R.id.mappedKeyBadge)
+        btnRemapKey = findViewById(R.id.btnRemapKey)
+        btnQuickPickKey = findViewById(R.id.btnQuickPickKey)
+        btnClearKey = findViewById(R.id.btnClearKey)
+        btnAccessibilitySettings = findViewById(R.id.btnAccessibilitySettings)
+        accessibilityStatusText = findViewById(R.id.accessibilityStatusText)
     }
 
     private fun setupFocusEffects() {
-        // Provide scale and elevation feedback for D-Pad remote control focus
         val focusableViews = listOf(
             actionConnectButton,
-            cardAdGuard,
-            cardCloudflare,
-            cardGoogle,
-            cardCustom,
-            customDnsInput,
-            autoReconnectCard
+            btnThemeToggle,
+            btnMoreOptions,
+            startOnBootCard,
+            btnRemapKey,
+            btnQuickPickKey,
+            btnClearKey,
+            btnAccessibilitySettings
         )
 
         for (view in focusableViews) {
@@ -125,7 +157,7 @@ class MainActivity : AppCompatActivity() {
                 v.animate()
                     .scaleX(scale)
                     .scaleY(scale)
-                    .setDuration(150)
+                    .setDuration(140)
                     .setInterpolator(OvershootInterpolator(1.2f))
                     .start()
             }
@@ -135,152 +167,289 @@ class MainActivity : AppCompatActivity() {
     private fun setupClickListeners() {
         actionConnectButton.setOnClickListener {
             if (DnsManager.isActuallyConnected(this)) {
-                disconnectDns()
+                AdGuardVpnService.stop(this)
+                updateUIState()
             } else {
                 handleConnectAction()
             }
         }
 
-        cardAdGuard.setOnClickListener { selectPreset(DnsManager.PRESET_ADGUARD) }
-        cardCloudflare.setOnClickListener { selectPreset(DnsManager.PRESET_CLOUDFLARE) }
-        cardGoogle.setOnClickListener { selectPreset(DnsManager.PRESET_GOOGLE) }
-        cardCustom.setOnClickListener {
-            selectPreset(DnsManager.PRESET_CUSTOM)
-            customDnsInput.requestFocus()
+        btnThemeToggle.setOnClickListener {
+            val nextMode = if (DnsManager.isDarkMode(this)) {
+                DnsManager.THEME_LIGHT
+            } else {
+                DnsManager.THEME_DARK
+            }
+            DnsManager.setThemeMode(this, nextMode)
         }
 
-        autoReconnectCard.setOnClickListener {
-            val newState = !autoReconnectSwitch.isChecked
-            autoReconnectSwitch.isChecked = newState
-            DnsManager.setAutoReconnect(this, newState)
+        btnMoreOptions.setOnClickListener {
+            startActivity(Intent(this, MoreOptionsActivity::class.java))
         }
 
-        autoReconnectSwitch.setOnCheckedChangeListener { _, isChecked ->
-            DnsManager.setAutoReconnect(this, isChecked)
+        startOnBootCard.setOnClickListener {
+            val newState = !startOnBootSwitch.isChecked
+            startOnBootSwitch.isChecked = newState
+            DnsManager.setStartOnBoot(this, newState)
+            updateBootStatusUI(newState)
+        }
+
+        startOnBootSwitch.setOnCheckedChangeListener { _, isChecked ->
+            DnsManager.setStartOnBoot(this, isChecked)
+            updateBootStatusUI(isChecked)
+        }
+
+        btnRemapKey.setOnClickListener {
+            startKeyCaptureDialog()
+        }
+
+        btnQuickPickKey.setOnClickListener {
+            showQuickPickKeyDialog()
+        }
+
+        btnClearKey.setOnClickListener {
+            DnsManager.clearRemappedKey(this)
+            Toast.makeText(this, "Remote shortcut cleared", Toast.LENGTH_SHORT).show()
+            updateRemoteKeyUI()
+        }
+
+        btnAccessibilitySettings.setOnClickListener {
+            openAccessibilitySettings()
         }
     }
 
     private fun loadPersistedState() {
-        val selectedPreset = DnsManager.getSelectedPreset(this)
-        applyPresetSelectionUI(selectedPreset)
-
-        val savedCustom = DnsManager.getCustomDns(this)
-        if (!savedCustom.isNullOrBlank()) {
-            customDnsInput.setText(savedCustom)
-        }
-
-        autoReconnectSwitch.isChecked = DnsManager.isAutoReconnectEnabled(this)
+        val bootEnabled = DnsManager.isStartOnBootEnabled(this)
+        startOnBootSwitch.isChecked = bootEnabled
+        updateBootStatusUI(bootEnabled)
+        updateThemeButtonLabel()
         updateNetworkBadge()
-    }
-
-    private fun selectPreset(presetId: String) {
-        DnsManager.setSelectedPreset(this, presetId)
-        applyPresetSelectionUI(presetId)
-
-        // If already connected, smoothly hot-reload to the newly selected server
-        if (DnsManager.isActuallyConnected(this)) {
-            startVpnService()
-        }
-    }
-
-    private fun applyPresetSelectionUI(presetId: String) {
-        cardAdGuard.isSelected = (presetId == DnsManager.PRESET_ADGUARD)
-        cardCloudflare.isSelected = (presetId == DnsManager.PRESET_CLOUDFLARE)
-        cardGoogle.isSelected = (presetId == DnsManager.PRESET_GOOGLE)
-        cardCustom.isSelected = (presetId == DnsManager.PRESET_CUSTOM)
-
-        checkAdGuard.visibility = if (cardAdGuard.isSelected) View.VISIBLE else View.GONE
-        checkCloudflare.visibility = if (cardCloudflare.isSelected) View.VISIBLE else View.GONE
-        checkGoogle.visibility = if (cardGoogle.isSelected) View.VISIBLE else View.GONE
-        checkCustom.visibility = if (cardCustom.isSelected) View.VISIBLE else View.GONE
-
-        customDnsContainer.visibility = if (presetId == DnsManager.PRESET_CUSTOM) View.VISIBLE else View.GONE
-        updateUIState()
+        updateRemoteKeyUI()
     }
 
     private fun handleConnectAction() {
-        val selectedPreset = DnsManager.getSelectedPreset(this)
-        if (selectedPreset == DnsManager.PRESET_CUSTOM) {
-            val customIp = customDnsInput.text.toString().trim()
-            if (!DnsManager.isValidDnsIp(customIp) || customIp.isEmpty()) {
-                Toast.makeText(this, "Please enter a valid numeric DNS IP address (e.g. 1.1.1.1)", Toast.LENGTH_LONG).show()
-                customDnsInput.requestFocus()
-                return
-            }
-            DnsManager.setCustomDns(this, customIp)
-        }
-
         val prepareIntent = VpnService.prepare(this)
         if (prepareIntent != null) {
             vpnPermissionLauncher.launch(prepareIntent)
         } else {
-            startVpnService()
+            AdGuardVpnService.start(this)
         }
-    }
-
-    private fun startVpnService() {
-        val servers = ArrayList(DnsManager.getServersForCurrentSelection(this))
-        val intent = Intent(this, AdGuardVpnService::class.java).apply {
-            putStringArrayListExtra(AdGuardVpnService.EXTRA_DNS_SERVERS, servers)
-        }
-        ContextCompat.startForegroundService(this, intent)
-    }
-
-    private fun disconnectDns() {
-        val intent = Intent(this, AdGuardVpnService::class.java).apply {
-            action = AdGuardVpnService.ACTION_DISCONNECT
-        }
-        startService(intent)
-        DnsManager.setConnected(this, false)
-        updateUIState()
     }
 
     private fun handleWakeAutoRecovery() {
         val wasConnected = DnsManager.isConnected(this)
         val actuallyRunning = DnsManager.isActuallyConnected(this)
 
-        // TV was asleep / standby and connection was dropped, auto-reconnect
         if (wasConnected && !actuallyRunning && DnsManager.isAutoReconnectEnabled(this)) {
             if (VpnService.prepare(this) == null) {
-                startVpnService()
+                AdGuardVpnService.start(this)
             }
         }
     }
 
     private fun updateUIState() {
         val isConnected = DnsManager.isActuallyConnected(this)
-        val selectedPreset = DnsManager.getSelectedPreset(this)
-        val preset = DnsManager.PRESETS[selectedPreset]
+        val selectedPresetId = DnsManager.getSelectedPreset(this)
+        val preset = DnsManager.getPresetInfo(selectedPresetId)
+
+        activePresetBadge.text = preset.displayName
+        val serverSummary = if (selectedPresetId == DnsManager.PRESET_CUSTOM) {
+            DnsManager.getCustomDns(this)?.takeIf { it.isNotBlank() } ?: "94.140.14.14"
+        } else {
+            preset.servers.joinToString(" • ")
+        }
+        activeServerInfoText.text = serverSummary
+
+        val blocked = DnsManager.getBlockedCount(this)
+        val primeBlocked = DnsManager.getPrimeBlockedCount(this)
+        val ottOn = DnsManager.isOttAdBlockEnabled(this)
+        val primeOn = DnsManager.isPrimeVideoShieldEnabled(this)
 
         if (isConnected) {
             statusTitleText.text = getString(R.string.status_protected)
             statusTitleText.setTextColor(ContextCompat.getColor(this, R.color.status_connected))
-            statusSubtitleText.text = getString(R.string.status_desc_connected)
+            statusSubtitleText.text = "Protected via ${preset.displayName} • Zero streaming slowdown"
 
-            val serverText = if (selectedPreset == DnsManager.PRESET_CUSTOM) {
-                "Active: Custom DNS (${DnsManager.getCustomDns(this) ?: "Default"})"
-            } else {
-                "Active: ${preset?.displayName ?: "AdGuard"} (${preset?.servers?.firstOrNull() ?: ""})"
-            }
-            activeServerInfoText.text = serverText
-            activeServerInfoText.visibility = View.VISIBLE
+            shieldRingContainer.setBackgroundResource(R.drawable.shield_ring_active)
+            statusShieldIcon.setImageResource(R.drawable.ic_shield_connected)
 
             actionConnectButton.text = getString(R.string.btn_disconnect)
             actionConnectButton.setBackgroundResource(R.drawable.btn_disconnect_selector)
+
+            shieldStatsPill.text = when {
+                blocked > 0 && primeBlocked > 0 -> "$blocked ads blocked • $primeBlocked Prime beacons"
+                blocked > 0 -> "$blocked OTT ads & trackers blocked"
+                ottOn || primeOn -> "OTT & Prime Shield Active"
+                else -> "DNS Filter Only"
+            }
+            shieldStatsPill.setBackgroundResource(R.drawable.badge_status_connected)
+            shieldStatsPill.setTextColor(ContextCompat.getColor(this, R.color.status_connected))
 
             startPulseAnimation()
         } else {
             statusTitleText.text = getString(R.string.status_unprotected)
             statusTitleText.setTextColor(ContextCompat.getColor(this, R.color.status_disconnected))
-            statusSubtitleText.text = getString(R.string.status_desc_disconnected)
-            activeServerInfoText.visibility = View.GONE
+            statusSubtitleText.text = "Press Quick Connect to shield your TV with ${preset.displayName}"
+
+            shieldRingContainer.setBackgroundResource(R.drawable.shield_ring_idle)
+            statusShieldIcon.setImageResource(R.drawable.ic_shield_idle)
 
             actionConnectButton.text = getString(R.string.btn_connect)
             actionConnectButton.setBackgroundResource(R.drawable.btn_connect_selector)
 
+            shieldStatsPill.text = if (ottOn || primeOn) {
+                "OTT & Prime Shield Ready"
+            } else {
+                "Standard DNS Mode"
+            }
+            shieldStatsPill.setBackgroundResource(R.drawable.badge_status_idle)
+            shieldStatsPill.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
+
             stopPulseAnimation()
         }
+
+        updateBootStatusUI(DnsManager.isStartOnBootEnabled(this))
+        updateThemeButtonLabel()
         updateNetworkBadge()
+        updateRemoteKeyUI()
+    }
+
+    private fun updateBootStatusUI(enabled: Boolean) {
+        if (enabled) {
+            bootStatusText.text = "Enabled • Auto-starts on TV boot"
+            bootStatusText.setBackgroundResource(R.drawable.badge_status_connected)
+            bootStatusText.setTextColor(ContextCompat.getColor(this, R.color.status_connected))
+        } else {
+            bootStatusText.text = "Disabled • Manual start only"
+            bootStatusText.setBackgroundResource(R.drawable.badge_status_idle)
+            bootStatusText.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
+        }
+    }
+
+    private fun updateThemeButtonLabel() {
+        btnThemeToggle.text = if (DnsManager.isDarkMode(this)) {
+            getString(R.string.btn_theme_light)
+        } else {
+            getString(R.string.btn_theme_dark)
+        }
+    }
+
+    private fun updateRemoteKeyUI() {
+        val code = DnsManager.getRemappedKeyCode(this)
+        val hasKey = code != DnsManager.KEY_NOT_SET
+        mappedKeyBadge.text = if (hasKey) DnsManager.getRemappedKeyLabel(this) else "Not Set"
+        btnClearKey.visibility = if (hasKey) View.VISIBLE else View.GONE
+
+        val serviceEnabled = DnsManager.isAccessibilityServiceEnabled(this)
+        if (serviceEnabled) {
+            accessibilityStatusText.text = getString(R.string.remote_key_service_on)
+            accessibilityStatusText.setTextColor(ContextCompat.getColor(this, R.color.status_connected))
+            btnAccessibilitySettings.text = "Shortcut Settings"
+        } else {
+            accessibilityStatusText.text = getString(R.string.remote_key_service_off)
+            accessibilityStatusText.setTextColor(ContextCompat.getColor(this, R.color.text_muted))
+            btnAccessibilitySettings.text = getString(R.string.remote_key_enable_service)
+        }
+    }
+
+    private fun startKeyCaptureDialog() {
+        isCapturingRemoteKey = true
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Press a TV Remote Button")
+            .setMessage(
+                "Press the button on your remote you want to use as your VPN ON/OFF toggle.\n\n" +
+                    "Tip: Use a color button (Red/Green/Yellow/Blue), Info, Guide, or Subtitles.\n" +
+                    "Press Back to cancel."
+            )
+            .setNegativeButton("Cancel") { d, _ ->
+                isCapturingRemoteKey = false
+                d.dismiss()
+            }
+            .setOnDismissListener {
+                isCapturingRemoteKey = false
+                keyCaptureDialog = null
+            }
+            .create()
+
+        dialog.setOnKeyListener { d, keyCode, event ->
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                if (keyCode == KeyEvent.KEYCODE_BACK) {
+                    isCapturingRemoteKey = false
+                    d.dismiss()
+                    return@setOnKeyListener true
+                }
+                if (!DnsManager.isValidRemapKey(keyCode)) {
+                    Toast.makeText(
+                        this,
+                        "That key is reserved for TV navigation. Choose another button.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    return@setOnKeyListener true
+                }
+                val label = DnsManager.getKeyDisplayName(keyCode)
+                DnsManager.setRemappedKey(this, keyCode, label)
+                isCapturingRemoteKey = false
+                d.dismiss()
+                updateRemoteKeyUI()
+                Toast.makeText(
+                    this,
+                    "Mapped \"$label\" to toggle Smart DNS TV!",
+                    Toast.LENGTH_LONG
+                ).show()
+                return@setOnKeyListener true
+            }
+            false
+        }
+
+        keyCaptureDialog = dialog
+        dialog.show()
+    }
+
+    private fun showQuickPickKeyDialog() {
+        val options = DnsManager.SUGGESTED_REMOTE_KEYS
+        val labels = options.map { it.second }.toTypedArray()
+
+        AlertDialog.Builder(this)
+            .setTitle("Choose Remote Shortcut")
+            .setItems(labels) { _, which ->
+                val (keyCode, label) = options[which]
+                DnsManager.setRemappedKey(this, keyCode, label)
+                updateRemoteKeyUI()
+                Toast.makeText(
+                    this,
+                    "Mapped \"$label\" to toggle Smart DNS TV!",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun openAccessibilitySettings() {
+        try {
+            val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+            startActivity(intent)
+            Toast.makeText(
+                this,
+                "Enable \"Smart DNS TV Remote Shortcut\" for global remote toggling",
+                Toast.LENGTH_LONG
+            ).show()
+        } catch (_: Exception) {
+            Toast.makeText(this, "Could not open Accessibility Settings on this TV", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // If not capturing, allow the remapped key to work immediately inside the app
+        if (!isCapturingRemoteKey && event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+            val mappedKey = DnsManager.getRemappedKeyCode(this)
+            if (mappedKey != DnsManager.KEY_NOT_SET && event.keyCode == mappedKey) {
+                AdGuardVpnService.toggle(this, showToast = true)
+                updateUIState()
+                return true
+            }
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     private fun startPulseAnimation() {
@@ -288,11 +457,11 @@ class MainActivity : AppCompatActivity() {
         stopPulseAnimation()
 
         pulseAnimator = ObjectAnimator.ofPropertyValuesHolder(
-            statusShieldIcon,
-            PropertyValuesHolder.ofFloat("scaleX", 1.0f, 1.15f),
-            PropertyValuesHolder.ofFloat("scaleY", 1.0f, 1.15f)
+            shieldRingContainer,
+            PropertyValuesHolder.ofFloat("scaleX", 1.0f, 1.07f),
+            PropertyValuesHolder.ofFloat("scaleY", 1.0f, 1.07f)
         ).apply {
-            duration = 1200
+            duration = 1400
             repeatCount = ObjectAnimator.INFINITE
             repeatMode = ObjectAnimator.REVERSE
             start()
@@ -302,16 +471,16 @@ class MainActivity : AppCompatActivity() {
     private fun stopPulseAnimation() {
         pulseAnimator?.cancel()
         pulseAnimator = null
-        statusShieldIcon.scaleX = 1.0f
-        statusShieldIcon.scaleY = 1.0f
+        shieldRingContainer.scaleX = 1.0f
+        shieldRingContainer.scaleY = 1.0f
     }
 
     private fun updateNetworkBadge() {
         val type = DnsManager.getActiveNetworkType(this)
         val badgeText = when (type) {
-            DnsManager.NetworkType.ETHERNET -> getString(R.string.network_ethernet)
-            DnsManager.NetworkType.WIFI -> getString(R.string.network_wifi)
-            DnsManager.NetworkType.NONE -> getString(R.string.network_none)
+            DnsManager.NetworkType.ETHERNET -> "● Ethernet"
+            DnsManager.NetworkType.WIFI -> "● Wi-Fi"
+            DnsManager.NetworkType.NONE -> "● Offline"
         }
         networkStatusBadge.text = badgeText
     }
@@ -372,8 +541,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        keyCaptureDialog?.dismiss()
         unregisterNetworkWatcher()
         stopPulseAnimation()
         super.onDestroy()
+    }
+
+    companion object {
+        const val EXTRA_AUTO_CONNECT = "extra_auto_connect"
     }
 }

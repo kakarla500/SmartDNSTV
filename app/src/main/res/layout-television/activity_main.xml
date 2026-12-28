@@ -1,32 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_dark"
+    android:background="@color/bg_canvas"
     android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingStart="40dp"
-        android:paddingEnd="40dp"
+        android:paddingStart="48dp"
+        android:paddingEnd="48dp"
         android:paddingTop="28dp"
-        android:paddingBottom="36dp">
+        android:paddingBottom="32dp">
 
-        <!-- Header: Logo, Title & Network Status -->
+        <!-- Minimal NordVPN-style Header -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:layout_marginBottom="20dp">
+            android:layout_marginBottom="24dp">
 
             <ImageView
                 android:id="@+id/appLogo"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
                 android:src="@drawable/app_logo"
                 android:contentDescription="@string/app_logo_desc" />
 
@@ -34,7 +33,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:layout_marginStart="16dp"
+                android:layout_marginStart="14dp"
                 android:orientation="vertical">
 
                 <TextView
@@ -51,11 +50,11 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/app_tagline"
-                    android:textColor="@color/text_secondary"
+                    android:textColor="@color/text_muted"
                     android:textSize="13sp" />
             </LinearLayout>
 
-            <!-- Network Interface Pill (Ethernet / Wi-Fi) -->
+            <!-- Active Network Pill -->
             <TextView
                 android:id="@+id/networkStatusBadge"
                 android:layout_width="wrap_content"
@@ -63,15 +62,51 @@
                 android:background="@drawable/network_badge_bg"
                 android:paddingStart="14dp"
                 android:paddingEnd="14dp"
-                android:paddingTop="6dp"
-                android:paddingBottom="6dp"
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp"
                 android:text="@string/network_wifi"
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:layout_marginEnd="10dp" />
+
+            <!-- Light / Dark Theme Toggle Pill -->
+            <Button
+                android:id="@+id/btnThemeToggle"
+                android:layout_width="wrap_content"
+                android:layout_height="42dp"
+                android:minWidth="92dp"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:background="@drawable/btn_secondary_selector"
+                android:text="@string/btn_theme_dark"
+                android:textAllCaps="false"
+                android:textColor="@color/btn_secondary_text"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
+                android:layout_marginEnd="10dp" />
+
+            <!-- More Options Button (Other DNS Servers & Settings) -->
+            <Button
+                android:id="@+id/btnMoreOptions"
+                android:layout_width="wrap_content"
+                android:layout_height="42dp"
+                android:minWidth="104dp"
+                android:paddingStart="18dp"
+                android:paddingEnd="18dp"
+                android:background="@drawable/btn_secondary_selector"
+                android:text="@string/btn_more_options"
+                android:textAllCaps="false"
+                android:textColor="@color/brand_primary"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:focusable="true"
+                android:focusableInTouchMode="true" />
         </LinearLayout>
 
-        <!-- Main Status & Power Toggle Card -->
+        <!-- HERO CARD: ONLY Current Active DNS (AdGuard DNS by default) -->
         <LinearLayout
             android:id="@+id/statusHeroCard"
             android:layout_width="match_parent"
@@ -79,387 +114,361 @@
             android:background="@drawable/status_card_bg"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:padding="24dp"
-            android:layout_marginBottom="24dp">
+            android:paddingStart="36dp"
+            android:paddingEnd="36dp"
+            android:paddingTop="32dp"
+            android:paddingBottom="32dp"
+            android:elevation="2dp"
+            android:layout_marginBottom="22dp">
 
-            <!-- Status Shield Icon -->
-            <ImageView
-                android:id="@+id/statusShieldIcon"
-                android:layout_width="68dp"
-                android:layout_height="68dp"
-                android:src="@drawable/ic_shield_status"
-                android:contentDescription="Status Icon" />
+            <!-- Circular Shield Ring -->
+            <FrameLayout
+                android:id="@+id/shieldRingContainer"
+                android:layout_width="112dp"
+                android:layout_height="112dp"
+                android:background="@drawable/shield_ring_idle">
 
-            <!-- Status Text Info -->
+                <ImageView
+                    android:id="@+id/statusShieldIcon"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/ic_shield_idle"
+                    android:contentDescription="Protection Status" />
+            </FrameLayout>
+
+            <!-- Status & Active DNS Provider Info -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:layout_marginStart="20dp"
-                android:layout_marginEnd="16dp"
+                android:layout_marginStart="28dp"
+                android:layout_marginEnd="24dp"
                 android:orientation="vertical">
 
-                <TextView
-                    android:id="@+id/statusTitleText"
+                <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/status_unprotected"
-                    android:textColor="@color/status_disconnected"
-                    android:textSize="20sp"
-                    android:textStyle="bold"
-                    android:letterSpacing="0.05" />
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <TextView
+                        android:id="@+id/statusTitleText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/status_unprotected"
+                        android:textColor="@color/status_disconnected"
+                        android:textSize="28sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/activePresetBadge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:background="@drawable/badge_brand_soft"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp"
+                        android:paddingTop="4dp"
+                        android:paddingBottom="4dp"
+                        android:text="AdGuard DNS"
+                        android:textColor="@color/brand_primary"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
 
                 <TextView
                     android:id="@+id/statusSubtitleText"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="6dp"
                     android:text="@string/status_desc_disconnected"
                     android:textColor="@color/text_secondary"
-                    android:textSize="14sp" />
+                    android:textSize="15sp" />
 
-                <TextView
-                    android:id="@+id/activeServerInfoText"
+                <!-- Server IP & Blocked Ads Summary Pills -->
+                <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="Server: AdGuard DNS (94.140.14.14)"
-                    android:textColor="@color/text_muted"
-                    android:textSize="12sp"
-                    android:visibility="gone" />
-            </LinearLayout>
-
-            <!-- Prominent Connect / Disconnect Action Button -->
-            <Button
-                android:id="@+id/actionConnectButton"
-                android:layout_width="200dp"
-                android:layout_height="52dp"
-                android:background="@drawable/btn_connect_selector"
-                android:text="@string/btn_connect"
-                android:textColor="@color/white"
-                android:textSize="16sp"
-                android:textStyle="bold"
-                android:focusable="true"
-                android:focusableInTouchMode="true" />
-        </LinearLayout>
-
-        <!-- Section Title: Select DNS Provider -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/select_dns_header"
-            android:textColor="@color/text_muted"
-            android:textSize="12sp"
-            android:textStyle="bold"
-            android:letterSpacing="0.1"
-            android:layout_marginBottom="12dp" />
-
-        <!-- Preset Cards Grid (2x2 on TV) -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginBottom="12dp">
-
-            <!-- Card 1: AdGuard DNS -->
-            <LinearLayout
-                android:id="@+id/cardAdGuard"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginEnd="8dp"
-                android:background="@drawable/card_focus_bg"
-                android:orientation="vertical"
-                android:padding="16dp"
-                android:focusable="true"
-                android:focusableInTouchMode="true">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
                     android:orientation="horizontal"
                     android:gravity="center_vertical">
 
                     <TextView
-                        android:layout_width="0dp"
+                        android:id="@+id/activeServerInfoText"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/preset_adguard_title"
-                        android:textColor="@color/preset_adguard"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
-
-                    <ImageView
-                        android:id="@+id/checkAdGuard"
-                        android:layout_width="18dp"
-                        android:layout_height="18dp"
-                        android:src="@drawable/ic_check_circle"
-                        android:contentDescription="Selected" />
-                </LinearLayout>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="@string/preset_adguard_desc"
-                    android:textColor="@color/text_primary"
-                    android:textSize="13sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="@string/preset_adguard_servers"
-                    android:textColor="@color/text_muted"
-                    android:textSize="11sp" />
-            </LinearLayout>
-
-            <!-- Card 2: Cloudflare 1.1.1.1 -->
-            <LinearLayout
-                android:id="@+id/cardCloudflare"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/card_focus_bg"
-                android:orientation="vertical"
-                android:padding="16dp"
-                android:focusable="true"
-                android:focusableInTouchMode="true">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical">
+                        android:background="@drawable/badge_status_idle"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp"
+                        android:paddingTop="5dp"
+                        android:paddingBottom="5dp"
+                        android:text="94.140.14.14 • 94.140.15.15"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:layout_marginEnd="8dp" />
 
                     <TextView
-                        android:layout_width="0dp"
+                        android:id="@+id/shieldStatsPill"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/preset_cloudflare_title"
-                        android:textColor="@color/preset_cloudflare"
-                        android:textSize="16sp"
+                        android:background="@drawable/badge_status_connected"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp"
+                        android:paddingTop="5dp"
+                        android:paddingBottom="5dp"
+                        android:text="OTT &amp; Prime Shield Ready"
+                        android:textColor="@color/status_connected"
+                        android:textSize="12sp"
                         android:textStyle="bold" />
-
-                    <ImageView
-                        android:id="@+id/checkCloudflare"
-                        android:layout_width="18dp"
-                        android:layout_height="18dp"
-                        android:src="@drawable/ic_check_circle"
-                        android:visibility="gone"
-                        android:contentDescription="Selected" />
                 </LinearLayout>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="@string/preset_cloudflare_desc"
-                    android:textColor="@color/text_primary"
-                    android:textSize="13sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="@string/preset_cloudflare_servers"
-                    android:textColor="@color/text_muted"
-                    android:textSize="11sp" />
             </LinearLayout>
-        </LinearLayout>
 
-        <!-- Second Row of Cards: Google & Custom -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginBottom="16dp">
-
-            <!-- Card 3: Google Public DNS -->
+            <!-- Primary CTA Button -->
             <LinearLayout
-                android:id="@+id/cardGoogle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginEnd="8dp"
-                android:background="@drawable/card_focus_bg"
-                android:orientation="vertical"
-                android:padding="16dp"
-                android:focusable="true"
-                android:focusableInTouchMode="true">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/preset_google_title"
-                        android:textColor="@color/preset_google"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
-
-                    <ImageView
-                        android:id="@+id/checkGoogle"
-                        android:layout_width="18dp"
-                        android:layout_height="18dp"
-                        android:src="@drawable/ic_check_circle"
-                        android:visibility="gone"
-                        android:contentDescription="Selected" />
-                </LinearLayout>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="@string/preset_google_desc"
-                    android:textColor="@color/text_primary"
-                    android:textSize="13sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="@string/preset_google_servers"
-                    android:textColor="@color/text_muted"
-                    android:textSize="11sp" />
-            </LinearLayout>
-
-            <!-- Card 4: Custom DNS -->
-            <LinearLayout
-                android:id="@+id/cardCustom"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/card_focus_bg"
-                android:orientation="vertical"
-                android:padding="16dp"
-                android:focusable="true"
-                android:focusableInTouchMode="true">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/preset_custom_title"
-                        android:textColor="@color/preset_custom"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
-
-                    <ImageView
-                        android:id="@+id/checkCustom"
-                        android:layout_width="18dp"
-                        android:layout_height="18dp"
-                        android:src="@drawable/ic_check_circle"
-                        android:visibility="gone"
-                        android:contentDescription="Selected" />
-                </LinearLayout>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="@string/preset_custom_desc"
-                    android:textColor="@color/text_primary"
-                    android:textSize="13sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="Tap to enter IP address"
-                    android:textColor="@color/text_muted"
-                    android:textSize="11sp" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- Custom DNS Input Row (expands when Custom DNS is selected) -->
-        <LinearLayout
-            android:id="@+id/customDnsContainer"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:layout_marginBottom="16dp"
-            android:visibility="gone">
-
-            <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="CUSTOM DNS RESOLVER IP"
-                android:textColor="@color/preset_custom"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                android:layout_marginBottom="6dp" />
+                android:orientation="vertical"
+                android:gravity="center_horizontal">
 
-            <EditText
-                android:id="@+id/customDnsInput"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:background="@drawable/edit_text_selector"
-                android:hint="@string/custom_dns_hint"
-                android:textColorHint="@color/text_muted"
-                android:textColor="@color/text_primary"
-                android:inputType="textUri"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:textSize="15sp"
-                android:focusable="true"
-                android:focusableInTouchMode="true" />
-        </LinearLayout>
-
-        <!-- Bottom Auto-Reconnect Toggle Card -->
-        <LinearLayout
-            android:id="@+id/autoReconnectCard"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/card_focus_bg"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:padding="16dp"
-            android:focusable="true"
-            android:focusableInTouchMode="true">
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                <Button
+                    android:id="@+id/actionConnectButton"
+                    android:layout_width="220dp"
+                    android:layout_height="58dp"
+                    android:background="@drawable/btn_connect_selector"
+                    android:text="@string/btn_connect"
+                    android:textAllCaps="false"
+                    android:textColor="@color/white"
+                    android:textSize="17sp"
+                    android:textStyle="bold"
+                    android:focusable="true"
+                    android:focusableInTouchMode="true" />
 
                 <TextView
+                    android:id="@+id/changeDnsHint"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/auto_reconnect_title"
-                    android:textColor="@color/text_primary"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="@string/auto_reconnect_desc"
-                    android:textColor="@color/text_secondary"
+                    android:layout_marginTop="10dp"
+                    android:text="Other DNS servers in More ›"
+                    android:textColor="@color/text_muted"
                     android:textSize="12sp" />
             </LinearLayout>
+        </LinearLayout>
 
-            <androidx.appcompat.widget.SwitchCompat
-                android:id="@+id/autoReconnectSwitch"
-                android:layout_width="wrap_content"
+        <!-- Bottom Two-Column Essential Controls: Startup + Remote Key Remap -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <!-- Card 1: Start on TV Startup -->
+            <LinearLayout
+                android:id="@+id/startOnBootCard"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:checked="true"
-                android:focusable="false" />
+                android:layout_weight="1"
+                android:layout_marginEnd="10dp"
+                android:background="@drawable/card_focus_bg"
+                android:orientation="vertical"
+                android:padding="22dp"
+                android:elevation="1dp"
+                android:focusable="true"
+                android:focusableInTouchMode="true">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:layout_marginEnd="12dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/start_on_boot_title"
+                            android:textColor="@color/text_primary"
+                            android:textSize="17sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="@string/start_on_boot_desc"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+
+                    <androidx.appcompat.widget.SwitchCompat
+                        android:id="@+id/startOnBootSwitch"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:focusable="false" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/bootStatusText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/badge_status_connected"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="4dp"
+                    android:text="Enabled • Starts on boot"
+                    android:textColor="@color/status_connected"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Card 2: Remote Button Shortcut Remapping -->
+            <LinearLayout
+                android:id="@+id/remoteKeyCard"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1.35"
+                android:layout_marginStart="10dp"
+                android:background="@drawable/status_card_bg"
+                android:orientation="vertical"
+                android:padding="22dp"
+                android:elevation="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:layout_marginEnd="12dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/remote_key_title"
+                            android:textColor="@color/text_primary"
+                            android:textSize="17sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
+                            android:text="@string/remote_key_desc"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/mappedKeyBadge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/badge_brand_soft"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp"
+                        android:paddingTop="6dp"
+                        android:paddingBottom="6dp"
+                        android:text="Not Set"
+                        android:textColor="@color/brand_primary"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- Action Buttons Row -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <Button
+                        android:id="@+id/btnRemapKey"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="16dp"
+                        android:background="@drawable/btn_connect_selector"
+                        android:text="@string/remote_key_remap"
+                        android:textAllCaps="false"
+                        android:textColor="@color/white"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:focusable="true"
+                        android:focusableInTouchMode="true"
+                        android:layout_marginEnd="8dp" />
+
+                    <Button
+                        android:id="@+id/btnQuickPickKey"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:paddingStart="14dp"
+                        android:paddingEnd="14dp"
+                        android:background="@drawable/btn_secondary_selector"
+                        android:text="@string/remote_key_presets"
+                        android:textAllCaps="false"
+                        android:textColor="@color/btn_secondary_text"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:focusable="true"
+                        android:focusableInTouchMode="true"
+                        android:layout_marginEnd="8dp" />
+
+                    <Button
+                        android:id="@+id/btnClearKey"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:paddingStart="14dp"
+                        android:paddingEnd="14dp"
+                        android:background="@drawable/btn_danger_soft_selector"
+                        android:text="@string/remote_key_clear"
+                        android:textAllCaps="false"
+                        android:textColor="@color/btn_danger_soft_text"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:visibility="gone"
+                        android:focusable="true"
+                        android:focusableInTouchMode="true"
+                        android:layout_marginEnd="8dp" />
+
+                    <Button
+                        android:id="@+id/btnAccessibilitySettings"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:paddingStart="14dp"
+                        android:paddingEnd="14dp"
+                        android:background="@drawable/btn_secondary_selector"
+                        android:text="@string/remote_key_enable_service"
+                        android:textAllCaps="false"
+                        android:textColor="@color/brand_primary"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:focusable="true"
+                        android:focusableInTouchMode="true" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/accessibilityStatusText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="@string/remote_key_service_off"
+                    android:textColor="@color/text_muted"
+                    android:textSize="12sp" />
+            </LinearLayout>
         </LinearLayout>
 
     </LinearLayout>

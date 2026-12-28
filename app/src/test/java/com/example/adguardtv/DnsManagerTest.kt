@@ -125,4 +125,57 @@ class DnsManagerTest {
         assertFalse(DnsManager.isValidDnsIp("invalid-dns.com"))
         assertFalse(DnsManager.isValidDnsIp("https://dns.adguard.com"))
     }
+
+    @Test
+    fun testStartOnBootPreference() {
+        DnsManager.setStartOnBoot(mockContext, true)
+        verify(mockEditor).putBoolean("start_on_boot", true)
+        verify(mockEditor).apply()
+
+        `when`(mockPrefs.getBoolean("start_on_boot", true)).thenReturn(true)
+        assertTrue(DnsManager.isStartOnBootEnabled(mockContext))
+    }
+
+    @Test
+    fun testRemappedKeyPreferences() {
+        `when`(mockEditor.putInt(anyString(), anyInt())).thenReturn(mockEditor)
+        `when`(mockEditor.remove(anyString())).thenReturn(mockEditor)
+
+        DnsManager.setRemappedKey(mockContext, android.view.KeyEvent.KEYCODE_PROG_RED, "Red Button")
+        verify(mockEditor).putInt("remapped_key_code", android.view.KeyEvent.KEYCODE_PROG_RED)
+        verify(mockEditor).putString("remapped_key_label", "Red Button")
+
+        DnsManager.clearRemappedKey(mockContext)
+        verify(mockEditor).putInt("remapped_key_code", DnsManager.KEY_NOT_SET)
+        verify(mockEditor).remove("remapped_key_label")
+    }
+
+    @Test
+    fun testIsValidRemapKeyProtectsNavigation() {
+        assertFalse(DnsManager.isValidRemapKey(android.view.KeyEvent.KEYCODE_DPAD_UP))
+        assertFalse(DnsManager.isValidRemapKey(android.view.KeyEvent.KEYCODE_DPAD_DOWN))
+        assertFalse(DnsManager.isValidRemapKey(android.view.KeyEvent.KEYCODE_DPAD_LEFT))
+        assertFalse(DnsManager.isValidRemapKey(android.view.KeyEvent.KEYCODE_DPAD_RIGHT))
+        assertFalse(DnsManager.isValidRemapKey(android.view.KeyEvent.KEYCODE_DPAD_CENTER))
+        assertFalse(DnsManager.isValidRemapKey(android.view.KeyEvent.KEYCODE_BACK))
+        assertFalse(DnsManager.isValidRemapKey(android.view.KeyEvent.KEYCODE_HOME))
+        assertFalse(DnsManager.isValidRemapKey(android.view.KeyEvent.KEYCODE_POWER))
+        assertFalse(DnsManager.isValidRemapKey(android.view.KeyEvent.KEYCODE_VOLUME_UP))
+
+        assertTrue(DnsManager.isValidRemapKey(android.view.KeyEvent.KEYCODE_PROG_RED))
+        assertTrue(DnsManager.isValidRemapKey(android.view.KeyEvent.KEYCODE_INFO))
+        assertTrue(DnsManager.isValidRemapKey(android.view.KeyEvent.KEYCODE_GUIDE))
+        assertTrue(DnsManager.isValidRemapKey(android.view.KeyEvent.KEYCODE_CAPTIONS))
+    }
+
+    @Test
+    fun testDefaultPresetIsAdGuard() {
+        `when`(mockPrefs.getString("selected_preset", DnsManager.PRESET_ADGUARD))
+            .thenReturn(DnsManager.PRESET_ADGUARD)
+        assertEquals(DnsManager.PRESET_ADGUARD, DnsManager.getSelectedPreset(mockContext))
+        assertEquals(
+            listOf("94.140.14.14", "94.140.15.15"),
+            DnsManager.getServersForCurrentSelection(mockContext)
+        )
+    }
 }
